@@ -325,6 +325,19 @@ class TestReleaseParsing(GetTarballsTestCase):
         self.assertEqual(manager.releases, [])
         self.assertIsNone(manager.latest_version)
 
+    def test_missing_major_page(self) -> None:
+        """Should have no releases and no latest version when the major page does not exist."""
+        manager = self.manager(FakeCondorServer({}), "26.x")
+        self.assertEqual(manager.releases, [])
+        self.assertIsNone(manager.latest_version)
+
+    def test_other_http_errors_are_raised(self) -> None:
+        """Should raise HTTP errors other than 404 on the major page."""
+        error = HTTPError(BASE_URL + "24.0", 500, "Server Error", Message(), None)
+        with mock.patch.object(get_tarballs.request, "urlopen", side_effect=error):
+            with self.assertRaises(HTTPError):
+                get_tarballs.TarballManager(BASE_URL + "24.0", [], self.dest)
+
 
 class TestVersionSelection(GetTarballsTestCase):
     """Which versions `main` downloads and puts in the XML, given WHITELIST / BLACKLIST / latest."""
@@ -391,12 +404,66 @@ class TestVersionSelection(GetTarballsTestCase):
         self.assertEqual(self.xml_release_versions(), {"24.0.1", "24.0.2", "24.0.3", "24.0.4"})
         self.assertIn("WARNING: DOWNLOAD_LATEST is 10, but only 4 releases are available", out)
 
-    def test_download_latest_no_releases_exits_5(self) -> None:
-        """Should exit with code 5 if DOWNLOAD_LATEST is set and the major has no releases."""
-        self.server = FakeCondorServer({"24.0": {"24.0.1": {}}})
-        exit_code, out = self.run_with({"DOWNLOAD_LATEST": 3})
-        self.assertEqual(exit_code, 5)
-        self.assertIn("no release is available", out)
+
+class TestMajorWithoutReleases(GetTarballsTestCase):
+    """Handling manjor versions with no releases."""
+
+    MAJORS = ("25.0", "26.0")
+
+    def setUp(self) -> None:
+        super().setUp()
+        # 26.0 has a page but no release directories, 25.0 is not listed therefore it doesn't have a page
+        self.server = FakeCondorServer({"24.0": releases("24.0.1", "24.0.2"), "26.0": {"26.0.1": {}}})
+
+    def run_with(self, major: str, major_dict: ConfigDict, checklatest: bool = False) -> Tuple[int, str]:
+        """Run main with 24.0 (all releases) and `major` configured with `major_dict`."""
+        self.write_config(self.base_config([{"MAJOR_VERSION": "24.0"}, {"MAJOR_VERSION": major, **major_dict}]))
+        return self.run_main(self.server, checklatest=checklatest)
+
+    def assert_skipped(self, major_dict: ConfigDict) -> None:
+        for major in self.MAJORS:
+            with self.subTest(major=major):
+                exit_code, out = self.run_with(major, major_dict)
+                self.assertEqual(exit_code, 0, out)
+                self.assertIn(f"WARNING: No release found at {BASE_URL}{major}, skipping major version {major}", out)
+                self.assertEqual(self.xml_release_versions(), {"24.0.1", "24.0.2"})
+
+    def assert_whitelist_exits_5(self, major_dict: ConfigDict) -> None:
+        """Whitelist `<major>.1` on top of `major_dict` and expect exit code 5."""
+        for major in self.MAJORS:
+            with self.subTest(major=major):
+                exit_code, out = self.run_with(major, {"WHITELIST": [f"{major}.1"], **major_dict})
+                self.assertEqual(exit_code, 5, out)
+                self.assertIn(f"You put {major}.1 in the WHITELIST", out)
+
+    def test_skipped_with_download_latest(self) -> None:
+        """Should skip the major with a warning when only DOWNLOAD_LATEST is set."""
+        self.assert_skipped({"DOWNLOAD_LATEST": 3})
+
+    def test_skipped_without_lists(self) -> None:
+        """Should skip the major with a warning when there is no WHITELIST or BLACKLIST."""
+        self.assert_skipped({})
+
+    def test_skipped_with_blacklist(self) -> None:
+        """Should skip the major with a warning when only BLACKLIST is set."""
+        self.assert_skipped({"BLACKLIST": ["25.0.1"]})
+
+    def test_whitelisted_version_exits_5(self) -> None:
+        """Should exit with code 5 when a specific version is whitelisted."""
+        self.assert_whitelist_exits_5({})
+
+    def test_whitelisted_version_with_download_latest_exits_5(self) -> None:
+        """Should exit with code 5 when a specific version is whitelisted, even with DOWNLOAD_LATEST."""
+        self.assert_whitelist_exits_5({"DOWNLOAD_LATEST": 3})
+
+    def test_checklatest_skips_major(self) -> None:
+        """Should skip the major with a warning with --checklatest."""
+        for major in self.MAJORS:
+            with self.subTest(major=major):
+                self.assertEqual(self.run_with(major, {"DOWNLOAD_LATEST": 1})[0], 0)
+                exit_code, out = self.run_with(major, {"DOWNLOAD_LATEST": 1}, checklatest=True)
+                self.assertEqual(exit_code, 0, out)
+                self.assertIn(f"skipping major version {major}", out)
 
 
 class TestDownloads(GetTarballsTestCase):

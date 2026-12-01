@@ -46,6 +46,8 @@ XML_OUT: "/etc/gwms-factory/config.d/01-condor-tarballs.xml"
 # WHITELIST: download only those releases
 # DOWNLOAD_LATEST: True (or 1) adds the latest release to WHITELIST, a number N adds the latest N releases
 # BLACKLIST: do not download the releases but download all the rest
+# A major version with no releases (e.g. a future series) is skipped with a warning,
+# unless WHITELIST lists specific versions for it (exit code 5)
 """
 
 import argparse
@@ -127,12 +129,16 @@ class TarballManager(HTMLParser):
         self.latest_version = None  # absolute latest, does not consider whitelists and blacklists
         self.verbose = verbose
 
-        fp = request.urlopen(self.release_url)
-        mybytes = fp.read()
-        self.feed(mybytes.decode("utf-8"))
-        if len(self.releases) == 0:
-            print(f"Cannot find any release in {self.release_url}")
+        try:
+            fp = request.urlopen(self.release_url)
+        except HTTPError as err:
+            # A missing major version page (e.g. a future series) means no releases
+            if err.getcode() != 404:
+                raise
         else:
+            with fp:
+                self.feed(fp.read().decode("utf-8"))
+        if self.releases:
             self.releases.sort(key=StrictVersion)
             self.latest_version = self.releases[-1]
 
@@ -149,7 +155,7 @@ class TarballManager(HTMLParser):
             bool: True if the release directory exists and the release was added; False otherwise.
         """
         try:
-            request.urlopen(self.release_url + "/" + version + release_dir)
+            request.urlopen(self.release_url + "/" + version + release_dir).close()
         except HTTPError as err:
             if err.getcode() != 404:
                 raise
@@ -517,6 +523,9 @@ def checklatest(config, verbose):
         manager = TarballManager(
             urljoin(config["TARBALL_BASE_URL"], major_version), config["FILENAME_LIST"], config["DESTINATION_DIR"]
         )
+        if not manager.releases:
+            print(f"WARNING: No release found at {manager.release_url}, skipping major version {major_version}")
+            continue
         verbose and print(
             f"Available releases for major version {major_dict['MAJOR_VERSION']} are:\n{manager.releases}.\nLatest tarball in xml file is {manager.latest_version}. All good.\n"
         )
@@ -571,12 +580,14 @@ def main():
         major_version = major_dict["MAJOR_VERSION"]
         urlmanager = urljoin(release_url, major_version)
         manager = TarballManager(urlmanager, config["FILENAME_LIST"], config["DESTINATION_DIR"], args.verbose)
+        # Skip majors without releases (e.g. a future series), unless specific versions are whitelisted.
+        # Those are checked below and result in exit code 5.
+        if not manager.releases and not major_dict["WHITELIST"]:
+            print(f"WARNING: No release found at {urlmanager}, skipping major version {major_version}")
+            continue
         # If necessary, add the latest N versions to the whitelist now that we know the releases for this major version
         download_latest = major_dict["DOWNLOAD_LATEST"]
         if download_latest:
-            if not manager.releases:
-                print(f"DOWNLOAD_LATEST is set, but no release is available at {urlmanager}")
-                return 5
             if len(manager.releases) < download_latest:
                 print(
                     f"WARNING: DOWNLOAD_LATEST is {download_latest}, "

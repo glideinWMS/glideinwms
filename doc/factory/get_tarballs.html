@@ -145,6 +145,10 @@ SPDX-License-Identifier: Apache-2.0
           <i>N</i>. If fewer than <i>N</i> releases are available, all of them
           are downloaded and a warning is printed.
           <br />
+          A major version with no releases (e.g. a future series not published
+          yet) is skipped with a warning, unless the <b>WHITELIST</b> lists
+          specific versions for it. In that case the script exits with code 5.
+          <br />
           For each minor version (e.g.: "9.0.7"), the script attempts to
           download all the files in the <b>FILENAME_LIST</b>. The attempted URL
           is
