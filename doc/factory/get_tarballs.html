@@ -139,13 +139,20 @@ SPDX-License-Identifier: Apache-2.0
           Alternatively, all tarballs available are downloaded excluding the one
           in the <b>BLACKLIST</b>.
           <br />
+          <b>DOWNLOAD_LATEST</b> adds the latest releases of the major version
+          to the <b>WHITELIST</b>: <i>True</i> adds the latest one (same as
+          "latest" in the <b>WHITELIST</b>), a number <i>N</i> adds the latest
+          <i>N</i>. If fewer than <i>N</i> releases are available, all of them
+          are downloaded and a warning is printed.
+          <br />
           For each minor version (e.g.: "9.0.7"), the script attempts to
           download all the files in the <b>FILENAME_LIST</b>. The attempted URL
           is
           <i
             >TARBALL_BASE_URL/MAJOR_VERSION/WHITELIST[i]/release/FILENAME_LIST[j]</i
           >, for example:
-          <a href="https://research.cs.wisc.edu/htcondor/tarball/23.0/23.0.0/release/condor-23.0.0-x86_64_CentOS7-stripped.tar.gz"
+          <a
+            href="https://research.cs.wisc.edu/htcondor/tarball/23.0/23.0.0/release/condor-23.0.0-x86_64_CentOS7-stripped.tar.gz"
             >https://research.cs.wisc.edu/htcondor/tarball/23.0/23.0.0/release/condor-23.0.0-x86_64_CentOS7-stripped.tar.gz</a
           >
           <br />
@@ -207,6 +214,8 @@ CONDOR_TARBALL_LIST:
      WHITELIST: ["latest"]
    - MAJOR_VERSION: "10.x"
      DOWNLOAD_LATEST: True # Same as adding "latest" to a WHITELIST. Default False
+   - MAJOR_VERSION: "24.0"
+     DOWNLOAD_LATEST: 10 # Download the latest 10 releases
    - MAJOR_VERSION: "23.0"
      WHITELIST: ["23.0.0"]
 FILENAME_LIST: ["condor-{version}-x86_64_CentOS7-stripped.tar.gz", "condor-{version}-x86_64_CentOS8-stripped.tar.gz",
@@ -217,14 +226,13 @@ OS_MAP: { "CentOS7": "default, rhel7, linux-rhel7", "CentOS8": "rhel8, linux-rhe
     "Ubuntu20": "ubuntu20, linux-ubuntu20" }
 ARCH_MAP: { "x86_64": "default", "ppc64le": "ppc64le", "aarch64": "aarch64" }
 XML_OUT: "/etc/gwms-factory/config.d/01-condor-tarballs.xml"
-</pre
-        >
+</pre>
         <p>
           <strong>DEFAULT_TARBALL_VERSION behavior:</strong>
-          You can provide either a single string (for backward compatibility)
-          or a list of strings. Internally, the value is handled as an ordered
-          list and matching stops at the first entry that applies to each
-          generated tarball version string.
+          You can provide either a single string (for backward compatibility) or
+          a list of strings. Internally, the value is handled as an ordered list
+          and matching stops at the first entry that applies to each generated
+          tarball version string.
         </p>
         <h2><a name="options"></a>Options</h2>
         <p>The script supports the following options:</p>
@@ -279,8 +287,7 @@ Handling major version 23.0
 	File condor-23.0.0-x86_64_Ubuntu20-stripped.tar.gz successfully downloaded
 	File condor-23.0.0-ppc64le_AlmaLinux8-stripped.tar.gz successfully downloaded
 	File condor-23.0.0-aarch64_AlmaLinux8-stripped.tar.gz successfully downloaded
-</pre
-        >
+</pre>
         <h2><a name="xml"></a>Sample Generated XML File</h2>
         An xml configuration file can be generated and placed in the
         <i>/etc/gwms-factory/config.d/</i> directory to be picked up and used
@@ -317,8 +324,7 @@ Handling major version 23.0
       &lt;condor_tarball arch=&quot;aarch64&quot; os=&quot;rhel8, linux-rhel8&quot; tar_file=&quot;/tmp/condor-23.0.0-aarch64_AlmaLinux8-stripped.tar.gz&quot; version=&quot;23.0.0,23.0.x&quot;/&gt;
    &lt;/condor_tarballs&gt;
 &lt;/glidein&gt;
-</pre
-        >
+</pre>
         Optionally, you can create a pre configuration hook to fully automate
         the tarballs download and setup.
       </div>
