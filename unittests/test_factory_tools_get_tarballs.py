@@ -223,11 +223,36 @@ class TestConfig(GetTarballsTestCase):
         self.assertIn("does not exist", out)
 
     def test_latest_in_whitelist_becomes_download_latest(self) -> None:
-        """Setting "latest" in WHITELIST implies `DOWNLOAD_LATEST: True`."""
+        """Setting "latest" in WHITELIST implies `DOWNLOAD_LATEST: 1`."""
         conf = self.setup_config(self.base_config([{"MAJOR_VERSION": "24.0", "WHITELIST": ["24.0.1", "latest"]}]))
         major = conf["CONDOR_TARBALL_LIST"][0]
-        self.assertTrue(major["DOWNLOAD_LATEST"])
+        self.assertEqual(major["DOWNLOAD_LATEST"], 1)
         self.assertEqual(major["WHITELIST"], ["24.0.1"])
+
+    def test_download_latest_becomes_int(self) -> None:
+        """Should turn DOWNLOAD_LATEST into the number of latest releases to download."""
+        cases = [
+            ({}, 0),
+            ({"DOWNLOAD_LATEST": False}, 0),
+            ({"DOWNLOAD_LATEST": True}, 1),
+            ({"DOWNLOAD_LATEST": 0}, 0),
+            ({"DOWNLOAD_LATEST": 10}, 10),
+            ({"DOWNLOAD_LATEST": 10, "WHITELIST": ["latest"]}, 10),
+            ({"DOWNLOAD_LATEST": False, "WHITELIST": ["latest"]}, 1),
+        ]
+        for major_dict, expected in cases:
+            with self.subTest(major_dict=major_dict):
+                conf = self.setup_config(self.base_config([{"MAJOR_VERSION": "24.0", **major_dict}]))
+                self.assertEqual(conf["CONDOR_TARBALL_LIST"][0]["DOWNLOAD_LATEST"], expected)
+
+    def test_download_latest_invalid_exits_6(self) -> None:
+        """Should exit with code 6 if DOWNLOAD_LATEST is not a bool or a non-negative integer."""
+        for value in [-1, "10", 1.5, None, "true", "True", "false", "False"]:
+            with self.subTest(value=value):
+                self.write_config(self.base_config([{"MAJOR_VERSION": "24.0", "DOWNLOAD_LATEST": value}]))
+                exit_code, out = self.run_main()
+                self.assertEqual(exit_code, 6, out)
+                self.assertIn("DOWNLOAD_LATEST", out)
 
     def test_default_tarball_valid_forms(self) -> None:
         """Should parse all valid DEFAULT_TARBALL_VERSION forms."""
@@ -346,6 +371,32 @@ class TestVersionSelection(GetTarballsTestCase):
         exit_code, out = self.run_with({"WHITELIST": ["24.0.9"]})
         self.assertEqual(exit_code, 5)
         self.assertIn("24.0.9", out)
+
+    def test_download_latest_n(self) -> None:
+        """Should download the latest N versions with `DOWNLOAD_LATEST: N`."""
+        self.assert_selected({"DOWNLOAD_LATEST": 3}, ["24.0.2", "24.0.3", "24.0.4"])
+
+    def test_download_latest_n_with_whitelist(self) -> None:
+        """Should download the WHITELIST versions plus the latest N."""
+        self.assert_selected({"WHITELIST": ["24.0.1"], "DOWNLOAD_LATEST": 2}, ["24.0.1", "24.0.3", "24.0.4"])
+
+    def test_download_latest_n_with_latest_in_whitelist(self) -> None:
+        """Should download the latest N when both "latest" and `DOWNLOAD_LATEST: N` are set."""
+        self.assert_selected({"WHITELIST": ["latest"], "DOWNLOAD_LATEST": 3}, ["24.0.2", "24.0.3", "24.0.4"])
+
+    def test_download_latest_n_more_than_available(self) -> None:
+        """Should download all versions and warn if there are fewer than N."""
+        exit_code, out = self.run_with({"DOWNLOAD_LATEST": 10})
+        self.assertEqual(exit_code, 0, out)
+        self.assertEqual(self.xml_release_versions(), {"24.0.1", "24.0.2", "24.0.3", "24.0.4"})
+        self.assertIn("WARNING: DOWNLOAD_LATEST is 10, but only 4 releases are available", out)
+
+    def test_download_latest_no_releases_exits_5(self) -> None:
+        """Should exit with code 5 if DOWNLOAD_LATEST is set and the major has no releases."""
+        self.server = FakeCondorServer({"24.0": {"24.0.1": {}}})
+        exit_code, out = self.run_with({"DOWNLOAD_LATEST": 3})
+        self.assertEqual(exit_code, 5)
+        self.assertIn("no release is available", out)
 
 
 class TestDownloads(GetTarballsTestCase):
@@ -589,6 +640,15 @@ class TestCheckLatest(GetTarballsTestCase):
         self.server.tree["24.0"].update(releases("24.0.3"))
         exit_code, out = self.run_main(self.server, checklatest=True)
         self.assertEqual(exit_code, 0, out)
+
+    def test_download_latest_n_is_checked(self) -> None:
+        """Should exit with code 4 with --checklatest after a new release when `DOWNLOAD_LATEST: N` is set."""
+        self.write_config(self.base_config([{"MAJOR_VERSION": "24.0", "DOWNLOAD_LATEST": 2}]))
+        self.assertEqual(self.run_main(self.server)[0], 0)
+
+        self.server.tree["24.0"].update(releases("24.0.3"))
+        exit_code, out = self.run_main(self.server, checklatest=True)
+        self.assertEqual(exit_code, 4, out)
 
 
 if __name__ == "__main__":
