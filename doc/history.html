@@ -3217,9 +3217,9 @@ SPDX-License-Identifier: Apache-2.0
                 documentation (PR#711, PR#720)
               </li>
               <li>
-                ['Added the keyword "any" (initially "any_trust_domain") to use
-                a credential no matter the trust_domain in the Factory
-                configuration (PR#721, PR#734)']
+                Added the keyword "any" (initially "any_trust_domain") to use a
+                credential no matter the trust_domain in the Factory
+                configuration (PR#721, PR#734)
               </li>
               <li>
                 Improved IdTokenGenerator so it can be used for custom callback
@@ -3287,6 +3287,14 @@ SPDX-License-Identifier: Apache-2.0
                 Bug fix: Fixed the generation of the credentials for custom
                 Glidein logging to speed up reconfig and consider entry
                 configuration (Issue#736, PR#737)
+              </li>
+              <li>
+                Bug fix: Script `make_scitoken_key` can now run before any
+                reconfig/upgrade (PR#739)
+              </li>
+              <li>
+                Bug fix: Added missing documentation regarding support for
+                feature flags (PR#740)
               </li>
               <li>
                 NOTE-FACTORY: Different cvmfsexec configuration knobs,

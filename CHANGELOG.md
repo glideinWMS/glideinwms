@@ -46,7 +46,7 @@ Full cvmfsexec support can be enabled via feature flag and includes many fixes o
 -   Handle scitoken entries in manual_glidein_submit (Issue #239, PR #732 - from production)
 -   Fixed request credentials match that was not considering the trust_domain (Issue #709, Issue #728, PR #734)
 -   Fixed the generation of the credentials for custom Glidein logging to speed up reconfig and consider entry configuration (Issue #736, PR #737)
--   `make_scitoken_key` can now run before any reconfig/upgrade (PR #739)
+-   Script `make_scitoken_key` can now run before any reconfig/upgrade (PR #739)
 -   Added missing documentation regarding support for feature flags (PR #740)
 
 ### Testing / Development

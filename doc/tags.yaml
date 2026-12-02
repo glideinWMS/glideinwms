@@ -854,7 +854,7 @@ v3_11_5:
     - Added snapshot to `get_request_credentials()` in credential plugins to allow for targeted dynamic request credentials (PR#640)
     - Added new `debug_str()` method, new log messages, and improved docstrings to help with credentials logging and troubleshooting (PR#706)
     - Improved generators context validation and generators code documentation (PR#711, PR#720)
-    - - Added the keyword "any" (initially "any_trust_domain") to use a credential no matter the trust_domain in the Factory configuration (PR#721, PR#734)
+    - Added the keyword "any" (initially "any_trust_domain") to use a credential no matter the trust_domain in the Factory configuration (PR#721, PR#734)
     - Improved IdTokenGenerator so it can be used for custom callback credentials for all Factory Entries (PR#721)
     - Added full cvmfsexec support and refactored `glidein_startup.sh` for Glidein reinvocation. Mode 2 and 3 have been added, mode 1 improved (PR#631, PR#741)
   Bug fix:
@@ -871,6 +871,8 @@ v3_11_5:
     - Handle scitoken entries in manual_glidein_submit (Issue#239, PR#732 - from production)
     - Fixed request credentials match that was not considering the trust_domain (Issue#709, Issue#728, PR#734)
     - Fixed the generation of the credentials for custom Glidein logging to speed up reconfig and consider entry configuration (Issue#736, PR#737)
+    - Script `make_scitoken_key` can now run before any reconfig/upgrade (PR#739)
+    - Added missing documentation regarding support for feature flags (PR#740)
   NOTE-FACTORY:
     - Different cvmfsexec configuration knobs, `GLIDEIN_CVMFS` has changed to `GLIDEIN_CVMFS_REQUIRE` and is in Factory, `GLIDEIN_USE_CVMFSEXEC` is now in Frontend, not Factory
   NOTE-FRONTEND:
