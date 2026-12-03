@@ -9,7 +9,7 @@ MAINTAINER The GlideinWMS team "glideinwms-support@fnal.gov"
 
 # Base OSG 23 packages
 RUN dnf install -y epel-release wget sed git yum-utils \
-    https://repo.opensciencegrid.org/osg/23-main/osg-23-main-el9-release-latest.rpm && \
+    https://repo.opensciencegrid.org/osg/25-main/osg-25-main-el9-release-latest.rpm && \
     dnf config-manager --set-enabled crb && \
     /bin/sed -i '/^enabled=1/a priority=99' /etc/yum.repos.d/epel.repo && \
     dnf -y install osg-ca-certs
@@ -17,7 +17,7 @@ RUN dnf install -y epel-release wget sed git yum-utils \
 # python3-devel required by rpmbuild and other sw needed by CI
 # swig is used by pip to install m2crypto (TravisCI)
 # Missing from base image: ps bc, cpp, bzip, sudo, which, pylint, python3-pycodestyle python3-m2crypto
-RUN dnf -y install apptainer python3-rrdtool bats cpp swig procps bc bzip2 sudo which pylint python3-pycodestyle python3-m2crypto
+RUN dnf -y install apptainer python3-devel python3-rrdtool bats cpp swig procps bc bzip2 sudo which pylint python3-pycodestyle python3-m2crypto
 
 
 # yum dep program needs to be added
