@@ -278,7 +278,7 @@ Requires: fetch-crl
 #Requires: python3 >= %{python_min_version}
 # This is in py3 std library - Requires: python-argparse
 Requires: javascriptrrd >= 1.1.0
-Requires: cpio >= 2.13
+Requires: cpio
 Requires: initscripts
 Requires: python3-requests
 Requires: python3-jwt
@@ -1099,10 +1099,10 @@ rm -rf $RPM_BUILD_ROOT
 
 
 %changelog
-* Fri Oct 2 2026 Marco Mambelli <marcom@fnal.gov> - 3.11.5
+* Sat Nov 21 2026 Marco Mambelli <marcom@fnal.gov> - 3.11.5
 - Glideinwms v3.11.5
 - Release Notes: http://glideinwms.fnal.gov/doc.v3_11_5/history.html
-- Release candidates 3.11.5-01.rc1
+- Release candidates 3.11.5-01.rc1 to 3.11.5-02.rc2
 
 * Thu Oct 1 2026 Marco Mambelli <marcom@fnal.gov> - 3.10.19
 - Glideinwms v3.10.19
