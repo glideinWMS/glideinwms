@@ -1508,11 +1508,9 @@ fi
 
 repository_entry_url="${repository_url}/entry_${glidein_entry}"
 
-if [ -z "${proxy_url}" ]; then
+if [[ -z "${proxy_url}" ]]; then
     proxy_url="None"
-fi
-
-if [ "${proxy_url}" = "OSG" ]; then
+elif [[ "${proxy_url}" == "OSG" ]]; then
     if [ -z "${OSG_SQUID_LOCATION}" ]; then
         # if OSG does not define a Squid, then don't use any
         proxy_url="None"
@@ -1522,11 +1520,17 @@ if [ "${proxy_url}" = "OSG" ]; then
     fi
 fi
 
+proxy_fallback=$(params_decode "$(params_get_simple GLIDEIN_PROXY_FALLBACK "${params}")")
+proxy_fallback="${proxy_fallback,,}"
 # testing proxy availability now...
 if [[ -n "${proxy_url}" && "${proxy_url}" != "None" ]]; then
     if ! test_proxy_availability "${proxy_url}" "${repository_url}/glidein_startup.sh"; then
-        echo "Resetting the HTTP proxy. The configured one ($proxy_url) seems unavailable!" 1>&2
-        proxy_url="None"
+        if [[ "$proxy_fallback" == "true" ]]; then
+            echo "Proxy fallback enabled; resetting HTTP proxy as configured one ($proxy_url) seems unavailable!" 1>&2
+            proxy_url="None"
+        else
+            warn "Proxy test failed; Glidein may fail later if configured proxy continues to be unavailable."
+        fi
     fi
 fi
 
