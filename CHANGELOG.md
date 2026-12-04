@@ -9,10 +9,11 @@ Changes since the last release
 
 ### New features / functionalities
 
--   item one of the list
--   item N
+-   Updated Python executable search order in gwms-python. Prioritize `python3` over `python`, keeping `python2` as the final fallback (PR #746)
 
 ### Changed defaults / behaviours
+
+-   python3 takes precedence over python when using the gwms-python. Before it was the opposite.
 
 ### Deprecated / removed options and commands
 
