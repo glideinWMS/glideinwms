@@ -10,6 +10,7 @@ Changes since the last release
 ### New features / functionalities
 
 -   Updated Python executable search order in gwms-python. Prioritize `python3` over `python`, keeping `python2` as the final fallback (PR #746)
+-   Added an optional `GLIDEIN_PROXY_FALLBACK` knob in the Factory to allow control over Glidein behavior on proxy error (PR #745)
 
 ### Changed defaults / behaviours
 
