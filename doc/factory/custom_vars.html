@@ -1221,6 +1221,23 @@ MAX_STARTD_LOG          I       10000000        +                               
               </p>
             </td>
           </tr>
+          <tr>
+            <td><b>GLIDEIN_PROXY_FALLBACK</b></td>
+            <td>String</td>
+            <td>False</td>
+            <td>
+              <p>
+                This attribute specifies whether the Glidein falls back to not
+                using a proxy in case the configured proxy runs into issues.
+                Possible values are <b>True</b> and <b>False</b>.
+              </p>
+              <p>
+                When set to <i>True</i>, proxy fallback is enabled: upon proxy
+                error, Glidein falls back to not using a proxy and will
+                continue. Otherwise, the Glidein will fail if there are proxy errors.
+              </p>
+            </td>
+          </tr>
         </table>
       </div>
       <div class="section">
