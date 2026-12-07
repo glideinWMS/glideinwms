@@ -1234,10 +1234,7 @@ MAX_STARTD_LOG          I       10000000        +                               
               <p>
                 When set to <i>True</i>, proxy fallback is enabled: upon proxy
                 error, Glidein falls back to not using a proxy and will
-                continue. When set to <i>False</i>, any other value or when the
-                attribute is not used, fallback is disabled; Glidein will
-                continue using the configured proxy and might fail if the proxy
-                error continues to persist.
+                continue. Otherwise, the Glidein will fail if there are proxy errors.    
               </p>
             </td>
           </tr>
