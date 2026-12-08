@@ -30,6 +30,8 @@ CONDOR_TARBALL_LIST:
      WHITELIST: [ "latest" ]
    - MAJOR_VERSION: "10.x"
      DOWNLOAD_LATEST: True # Same as adding "latest" to a WHITELIST. Default False
+   - MAJOR_VERSION: "24.0"
+     DOWNLOAD_LATEST: 10 # Download the latest 10 releases
    - MAJOR_VERSION: "23.0"
      WHITELIST: [ "23.0.0" ]
    - MAJOR_VERSION: "23.x"
@@ -42,7 +44,10 @@ XML_OUT: "/etc/gwms-factory/config.d/01-condor-tarballs.xml"
 # Not specifying BLACKLIST or WHITELIST download everything
 # Blacklist is ignored if whitelist is specified as well
 # WHITELIST: download only those releases
+# DOWNLOAD_LATEST: True (or 1) adds the latest release to WHITELIST, a number N adds the latest N releases
 # BLACKLIST: do not download the releases but download all the rest
+# A major version with no releases (e.g. a future series) is skipped with a warning,
+# unless WHITELIST lists specific versions for it (exit code 5)
 """
 
 import argparse
@@ -124,12 +129,16 @@ class TarballManager(HTMLParser):
         self.latest_version = None  # absolute latest, does not consider whitelists and blacklists
         self.verbose = verbose
 
-        fp = request.urlopen(self.release_url)
-        mybytes = fp.read()
-        self.feed(mybytes.decode("utf-8"))
-        if len(self.releases) == 0:
-            print(f"Cannot find any release in {self.release_url}")
+        try:
+            fp = request.urlopen(self.release_url)
+        except HTTPError as err:
+            # A missing major version page (e.g. a future series) means no releases
+            if err.getcode() != 404:
+                raise
         else:
+            with fp:
+                self.feed(fp.read().decode("utf-8"))
+        if self.releases:
             self.releases.sort(key=StrictVersion)
             self.latest_version = self.releases[-1]
 
@@ -146,7 +155,7 @@ class TarballManager(HTMLParser):
             bool: True if the release directory exists and the release was added; False otherwise.
         """
         try:
-            request.urlopen(self.release_url + "/" + version + release_dir)
+            request.urlopen(self.release_url + "/" + version + release_dir).close()
         except HTTPError as err:
             if err.getcode() != 404:
                 raise
@@ -364,15 +373,26 @@ class Config(UserDict):
         """Validate and normalize the configuration.
 
         Sorts whitelists and blacklists for each major release in the configuration.
+        Turns DOWNLOAD_LATEST into the number of latest releases to download (0 means none).
         """
         for major_dict in self["CONDOR_TARBALL_LIST"]:
             if "WHITELIST" not in major_dict:
                 major_dict["WHITELIST"] = []
             if "BLACKLIST" not in major_dict:
                 major_dict["BLACKLIST"] = []
+            download_latest = major_dict.get("DOWNLOAD_LATEST", 0)
+            # True/False are ints in Python, so they become 1/0
+            if not isinstance(download_latest, int) or download_latest < 0:
+                raise ConfigError(
+                    f"ERROR: Invalid DOWNLOAD_LATEST={download_latest!r} "
+                    f"for MAJOR_VERSION {major_dict['MAJOR_VERSION']}.\n"
+                    "       Allowed values are booleans or a non-negative number of releases (e.g. 10)."
+                )
+            download_latest = int(download_latest)
             if "latest" in major_dict["WHITELIST"]:
                 major_dict["WHITELIST"].remove("latest")
-                major_dict["DOWNLOAD_LATEST"] = True
+                download_latest = max(download_latest, 1)
+            major_dict["DOWNLOAD_LATEST"] = download_latest
             major_dict["WHITELIST"].sort(key=StrictVersion)
             major_dict["BLACKLIST"].sort(key=StrictVersion)
 
@@ -503,8 +523,11 @@ def checklatest(config, verbose):
         manager = TarballManager(
             urljoin(config["TARBALL_BASE_URL"], major_version), config["FILENAME_LIST"], config["DESTINATION_DIR"]
         )
+        if not manager.releases:
+            print(f"WARNING: No release found at {manager.release_url}, skipping major version {major_version}")
+            continue
         verbose and print(
-            f'Available releases for major version {major_dict["MAJOR_VERSION"]} are:\n{manager.releases}.\nLatest tarball in xml file is {manager.latest_version}. All good.\n'
+            f"Available releases for major version {major_dict['MAJOR_VERSION']} are:\n{manager.releases}.\nLatest tarball in xml file is {manager.latest_version}. All good.\n"
         )
 
         if manager.latest_version not in version_list:
@@ -553,13 +576,24 @@ def main():
         return checklatest(config, args.verbose)
 
     for major_dict in config["CONDOR_TARBALL_LIST"]:
-        print(f'Handling major version {major_dict["MAJOR_VERSION"]}')
+        print(f"Handling major version {major_dict['MAJOR_VERSION']}")
         major_version = major_dict["MAJOR_VERSION"]
         urlmanager = urljoin(release_url, major_version)
         manager = TarballManager(urlmanager, config["FILENAME_LIST"], config["DESTINATION_DIR"], args.verbose)
-        # If necessary, add the latest version to the whitelist now that we know the latest version for this major set of releases
-        if major_dict.get("DOWNLOAD_LATEST", False):
-            major_dict["WHITELIST"].append(manager.latest_version)
+        # Skip majors without releases (e.g. a future series), unless specific versions are whitelisted.
+        # Those are checked below and result in exit code 5.
+        if not manager.releases and not major_dict["WHITELIST"]:
+            print(f"WARNING: No release found at {urlmanager}, skipping major version {major_version}")
+            continue
+        # If necessary, add the latest N versions to the whitelist now that we know the releases for this major version
+        download_latest = major_dict["DOWNLOAD_LATEST"]
+        if download_latest:
+            if len(manager.releases) < download_latest:
+                print(
+                    f"WARNING: DOWNLOAD_LATEST is {download_latest}, "
+                    f"but only {len(manager.releases)} releases are available at {urlmanager}"
+                )
+            major_dict["WHITELIST"] += manager.releases[-download_latest:]
         if major_dict["WHITELIST"] != []:
             # Just get whitelisted versions
             for version in set(major_dict["WHITELIST"]):
@@ -598,7 +632,7 @@ def main():
         try:
             save_xml(config["XML_OUT"], xml)
         except OSError as ioex:
-            print(f'Cannot write file {config["XML_OUT"]} when trying to save xml tarball output: {str(ioex)}')
+            print(f"Cannot write file {config['XML_OUT']} when trying to save xml tarball output: {str(ioex)}")
             return 2
 
     return 0
