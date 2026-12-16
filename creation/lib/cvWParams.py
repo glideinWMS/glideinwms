@@ -89,6 +89,13 @@ class VOFrontendParams(cWParams.CommonParams):
             None,
         ]
         group_config_defaults["ramp_up_attenuation"] = common_config_ramp_up_attenuation_defaults
+        common_config_always_advertise_defaults = [
+            "False",
+            "Bool",
+            "Should this group advertise the GlideClient ClassAd also when there are no requests?",
+            None,
+        ]
+        group_config_defaults["always_advertise"] = common_config_always_advertise_defaults
         # This is a string because, we want to distinguish a value from missing (""), only a value overrides the corresponding  default or global setting
         group_config_defaults["ignore_down_entries"] = [
             "",
@@ -606,6 +613,7 @@ class VOFrontendParams(cWParams.CommonParams):
 
         global_config_defaults = cWParams.CommentedOrderedDict()
         global_config_defaults["ramp_up_attenuation"] = copy.deepcopy(common_config_ramp_up_attenuation_defaults)
+        global_config_defaults["always_advertise"] = copy.deepcopy(common_config_always_advertise_defaults)
         global_config_defaults["ignore_down_entries"] = [
             "False",
             "Bool",

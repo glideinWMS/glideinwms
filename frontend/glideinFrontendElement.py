@@ -182,6 +182,10 @@ class glideinFrontendElement:
             self.ignore_down_entries = self.elementDescript.frontend_data.get("IgnoreDownEntries") == "True"
         # TODO: do I need like ignore_down_entries with "" group default? How are other parameters handling defaults?
         self.ramp_up_attenuation = float(self.elementDescript.element_data["RampUpAttenuation"])
+        if self.elementDescript.element_data.get("AlwaysAdvertise", "") != "":
+            self.always_advertise = self.elementDescript.element_data["AlwaysAdvertise"] == "True"
+        else:
+            self.always_advertise = self.elementDescript.frontend_data.get("AlwaysAdvertise") == "True"
         self.min_running = int(self.elementDescript.element_data["MinRunningPerEntry"])
         self.max_running = int(self.elementDescript.element_data["MaxRunningPerEntry"])
         self.fraction_running = float(self.elementDescript.element_data["FracRunningPerEntry"])
@@ -974,6 +978,7 @@ class glideinFrontendElement:
                     trust_domain=trust_domain,
                     auth_method=auth_method,
                     ha_mode=self.ha_mode,
+                    always_advertise=self.always_advertise,
                 )
             else:
                 logSupport.log.warning(

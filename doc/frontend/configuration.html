@@ -341,7 +341,7 @@ SPDX-License-Identifier: Apache-2.0
               <blockquote>
                 <a href="#group_config"
                   >&lt;config ignore_down_entries="True"
-                  ramp_up_attenuation="3"&gt;</a
+                  always_advertise=="False" ramp_up_attenuation="3"&gt;</a
                 ><br />
                 <blockquote>
                   <a href="#group_config"
@@ -1400,6 +1400,7 @@ SPDX-License-Identifier: Apache-2.0
             <div class="xml">
               &lt;frontend&gt;&lt;groups&gt;&lt;group&gt;&lt;config
               ignore_down_entries=&quot;<i>boolean</i>&quot;
+              always_advertise=&quot;<i>boolean</i>&quot;
               ramp_up_attenuation="<i>float</i>" &gt;
             </div>
             <br />The attribute <b>ignore_down_entries</b> determines the
@@ -1414,6 +1415,11 @@ SPDX-License-Identifier: Apache-2.0
             jobs for B. This attribute can be set both in the global section and
             here in the group section. Group values overwrite global ones. If
             not set in the global section and here, the default value is False.
+            <br />Normally a Frontend advertises a request (GlideClient ClassAd)
+            only if there are jobs in the queue or Glideins already running. The
+            attribute <b>always_advertise</b> when True (default is False),
+            forces the Frontend to always advertise. This is useful for manual
+            Glidein submission that relays on information in this ClassAd.
             <br />The Frontend requests only part of the desired Glideins to
             avoid overshooting or oscillations in the Glideins requested and
             removed. By default, the ramp-up attenuation is 3, only 1/3 of the
