@@ -27,14 +27,14 @@ except ImportError:
 
 try:
     from glideinwms.factory.tools.manual_glidein_submit import get_submit_credentials
-    from glideinwms.lib.symCrypto import SymAES256Key
+    from glideinwms.lib.credentials.symmetric import SymmetricKey
 except ImportError as err:
     raise TestImportError(str(err))
 
 
 class TestGetSubmitCredentials(unittest.TestCase):
     def setUp(self):
-        self.key = SymAES256Key()
+        self.key = SymmetricKey()
         self.key.new()
         self.cred_dir = tempfile.mkdtemp()
         self.client_name = "frontend"
