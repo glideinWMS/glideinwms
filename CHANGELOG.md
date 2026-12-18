@@ -3,6 +3,26 @@ SPDX-FileCopyrightText: 2009 Fermi Research Alliance, LLC
 SPDX-License-Identifier: Apache-2.0
 -->
 
+## Changes Since Last Release OR vX.Y.Z \[yyyy-mm-dd\]
+
+Changes since the last release
+
+### New features / functionalities
+
+-   Added a configuration knob to force a GlideClient ad also when there are no jobs requested or running Glideins. This is needed for manual Glidein submission (PR #751)
+
+### Changed defaults / behaviours
+
+### Deprecated / removed options and commands
+
+### Security Related Fixes
+
+### Bug Fixes
+
+### Testing / Development
+
+### Known Issues
+
 ## v3.11.5 \[2026-11-21\]
 
 This release includes all features and fixes in 3.10.20.rc1 (3.10.19 and a couple more fixes).
