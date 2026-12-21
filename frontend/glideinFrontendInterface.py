@@ -1150,6 +1150,7 @@ class MultiAdvertiseWork:
         trust_domain="Any",
         auth_method="Any",
         ha_mode="master",
+        always_advertise=False,
     ):
         """Adds a new advertising request for a specific factory pool.
 
@@ -1175,6 +1176,7 @@ class MultiAdvertiseWork:
             trust_domain (str, optional): The trust domain for the request. Defaults to "Any".
             auth_method (str, optional): The authentication method. Defaults to "Any".
             ha_mode (str, optional): The high-availability mode. Defaults to "master".
+            always_advertise (bool, optional): Force the ad to be advertised even if there are no requests or running Glideins. Defaults to False.
         """
         params_obj = AdvertiseParams(
             request_name,
@@ -1196,6 +1198,7 @@ class MultiAdvertiseWork:
         self.factory_queue[factory_pool].append((params_obj, key_obj))
         self.factory_constraint[params_obj.request_name] = (trust_domain, auth_method)
         self.ha_mode = ha_mode
+        self.always_advertise = always_advertise
 
     def add_global(self, factory_pool, request_name, security_name, key_obj):
         """Adds global configuration for a specific factory pool.
@@ -1683,8 +1686,13 @@ class MultiAdvertiseWork:
                 and request_cred.req_max_run == 0
                 and params_obj.glidein_monitors_per_cred[cred.id]["GlideinsTotal"] == 0
             ):
-                logSupport.log.debug(f"Skipping credential with no work assigned or active Glideins. ({cred.id})")
-                continue  # Skip credentials with no work assigned or active glideins
+                if not self.always_advertise:
+                    logSupport.log.debug(f"Skipping credential with no work assigned or active Glideins. ({cred.id})")
+                    continue  # Skip credentials with no work assigned or active glideins
+                else:
+                    logSupport.log.debug(
+                        f"Advertising credential with no work assigned or active Glideins as forced. ({cred.id})"
+                    )
 
             classad_name = f"{cred.id}_{params_obj.request_name}@{self.descript_obj.my_name}"
 
