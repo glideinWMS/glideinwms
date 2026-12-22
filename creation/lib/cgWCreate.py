@@ -199,20 +199,25 @@ class GlideinSubmitDictFile(cgWDictFile.CondorJDLDictFile):
         # Add in some common elements before setting up grid type specific attributes
         self.add("Universe", "grid")
         if gridtype.startswith("batch "):
-            # For BOSCO ie gridtype 'batch *', allow means to pass VO specific
-            # bosco/ssh keys
-            # was: self.add("Grid_Resource", "%s $ENV(GRID_RESOURCE_OPTIONS) %s" % (gridtype, gatekeeper))
-            # gatekeeper is [name@]host[:port]. Keep only the host part and replace name with username from env
-            # This returns always the host:port part: gatekeeper.split('@')[-1]
-            if "bosco_dir" in entry:
-                bosco_dir = "--rgahp-glite ~/%s/glite" % entry["bosco_dir"]
+            if gridtype == "batch iri":
+                # IRI does not use BOSCO SSH resource options.
+                self.add("Grid_Resource", "batch iri")
             else:
-                bosco_dir = ""
-            self.add(
-                "Grid_Resource",
-                "%s $ENV(GRID_RESOURCE_OPTIONS) %s $ENV(GLIDEIN_REMOTE_USERNAME)@%s"
-                % (gridtype, bosco_dir, gatekeeper.split("@")[-1]),
-            )
+                # For BOSCO ie gridtype 'batch *', allow means to pass VO specific
+                # bosco/ssh keys
+                # was: self.add("Grid_Resource", "%s $ENV(GRID_RESOURCE_OPTIONS) %s" % (gridtype, gatekeeper))
+                # gatekeeper is [name@]host[:port]. Keep only the host part and replace name with username from env
+                # This returns always the host:port part: gatekeeper.split('@')[-1]
+                if "bosco_dir" in entry:
+                    bosco_dir = "--rgahp-glite ~/%s/glite" % entry["bosco_dir"]
+                else:
+                    bosco_dir = ""
+                self.add(
+                    "Grid_Resource",
+                    "%s $ENV(GRID_RESOURCE_OPTIONS) %s $ENV(GLIDEIN_REMOTE_USERNAME)@%s"
+                    % (gridtype, bosco_dir, gatekeeper.split("@")[-1]),
+                )
+
             enc_input_files.append("$ENV(X509_USER_PROXY:/dev/null)")
             self.add_environment("X509_USER_PROXY=$ENV(X509_USER_PROXY_BASENAME)")
         elif gridtype == "gce":
