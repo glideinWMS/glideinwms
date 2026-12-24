@@ -50,9 +50,7 @@ class TestGlideinSubmitDictFile(unittest.TestCase):
         entry = deepcopy(self.entry)
         entry["gridtype"] = gridtype
 
-        gsdf = GlideinSubmitDictFile(
-            "fixtures/factory/work-dir", self.entry_name
-        )
+        gsdf = GlideinSubmitDictFile("fixtures/factory/work-dir", self.entry_name)
         gsdf.populate("an_exe", self.entry_name, self.conf, entry)
         return gsdf
 
@@ -72,8 +70,7 @@ class TestGlideinSubmitDictFile(unittest.TestCase):
 
         self.assertEqual(
             resource,
-            "batch pbs $ENV(GRID_RESOURCE_OPTIONS)  "
-            "$ENV(GLIDEIN_REMOTE_USERNAME)@" + gatekeeper,
+            "batch pbs $ENV(GRID_RESOURCE_OPTIONS)  " "$ENV(GLIDEIN_REMOTE_USERNAME)@" + gatekeeper,
         )
 
     def test_batch_proxy_handling(self):
@@ -94,6 +91,7 @@ class TestGlideinSubmitDictFile(unittest.TestCase):
                     "X509_USER_PROXY=$ENV(X509_USER_PROXY_BASENAME)",
                     gsdf.get("environment"),
                 )
+
 
 # pylint: enable=maybe-no-member
 
